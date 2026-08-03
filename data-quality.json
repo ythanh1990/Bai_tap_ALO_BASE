@@ -1,8 +1,0 @@
-{
-  "source_candidate_id": "cand-nguyen-van-a",
-  "completeness_score": 100,
-  "missing_fields": [],
-  "warnings": [],
-  "ready_for_scoring": true,
-  "review_note": "Dữ liệu đầy đủ 100%, tất cả 4 trường bắt buộc (candidate_name, full_time, months_sales, communication_evidence) đều hợp lệ và không phát hiện cảnh báo logic."
-}
