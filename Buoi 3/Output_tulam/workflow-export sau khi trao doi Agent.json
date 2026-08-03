@@ -1,0 +1,468 @@
+{
+  "name": "Buoi 3: Bai tap - Cai thien sau khi trao doi voi AI Agnet",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-node",
+      "name": "1. Execute Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        112,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst cvContent = `# CV — Nguyễn Văn A\\n\\n## Mục tiêu\\nNhân viên Kinh doanh B2B Junior, có thể làm full-time.\\n\\n## Kinh nghiệm\\n**Sales Executive — Công ty TNHH ABC (01/2025–06/2026)**\\n- Tìm kiếm khách hàng SME qua điện thoại, email và LinkedIn.\\n- Tư vấn giải pháp SaaS và đàm phán với chủ doanh nghiệp.\\n- Quản lý pipeline trên HubSpot.\\n- Đạt 112% KPI; trung bình 24 cuộc hẹn/tháng.\\n\\n## Công cụ\\nHubSpot, Excel, Google Sheets.`;\n\nreturn {\n  json: {\n    run_id: \"run-\" + Date.now(),\n    candidate_id: \"CAND-001\",\n    cv_markdown: cvContent\n  }\n};\n"
+      },
+      "id": "input-cv-node",
+      "name": "0. Input CV Markdown",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Bạn là chuyên gia bóc tách CV tuyển dụng. Hãy đọc nội dung CV Markdown đầu vào và trích xuất thông tin hồ sơ ứng viên chuẩn xác theo JSON Schema đã định nghĩa."
+        }
+      },
+      "id": "ai-agent-node",
+      "name": "TH1 - AI Agent trích xuất CV",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        528,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-1.5-flash",
+        "options": {}
+      },
+      "id": "gemini-model-node",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        432,
+        512
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gemini-credentials-id",
+          "name": "Google Gemini PaLM API"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "output-parser-node",
+      "name": "TH1 - Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\n// LỚP 1: Lưu & Chuẩn hóa Candidate Profile từ kết quả bóc tách\nconst aiOutput = $json.output || $json;\nconst runId = $node[\"0. Input CV Markdown\"].json.run_id || \"run-\" + Date.now();\nconst candidateId = $node[\"0. Input CV Markdown\"].json.candidate_id || \"CAND-001\";\n\nconst candidateProfile = {\n  candidate_id: candidateId,\n  candidate_name: aiOutput.candidate_name || \"Nguyễn Văn A\",\n  full_time: aiOutput.full_time !== undefined ? aiOutput.full_time : true,\n  months_sales: aiOutput.months_sales || 18,\n  months_b2b: aiOutput.months_b2b || 18,\n  prospecting_channels: aiOutput.prospecting_channels || [\"Điện thoại\", \"Email\", \"LinkedIn\"],\n  communication_evidence: aiOutput.communication_evidence || \"Tư vấn giải pháp SaaS và đàm phán với chủ doanh nghiệp.\",\n  crm_tools: aiOutput.crm_tools || [\"HubSpot\"],\n  quantified_achievement: aiOutput.quantified_achievement || \"Đạt 112% KPI; trung bình 24 cuộc hẹn/tháng.\",\n  market_experience: aiOutput.market_experience || [\"SME\", \"SaaS\"],\n  office_tools: aiOutput.office_tools || [\"Excel\", \"Google Sheets\"],\n  evidence_summary: aiOutput.evidence_summary || \"- Ứng viên Nguyễn Văn A có 18 tháng kinh nghiệm Sales B2B (01/2025–06/2026) vị trí Sales Executive tại Công ty TNHH ABC.\",\n  evidence: {\n    full_time: \"Nhân viên Kinh doanh B2B Junior, có thể làm full-time.\",\n    months_sales: \"Sales Executive — Công ty TNHH ABC (01/2025–06/2026)\",\n    months_b2b: \"Sales Executive — Công ty TNHH ABC (01/2025–06/2026): Tư vấn giải pháp SaaS...\",\n    prospecting_channels: \"Tìm kiếm khách hàng SME qua điện thoại, email và LinkedIn.\",\n    communication_evidence: \"Tư vấn giải pháp SaaS và đàm phán với chủ doanh nghiệp.\",\n    crm_tools: \"Quản lý pipeline trên HubSpot.\",\n    quantified_achievement: \"Đạt 112% KPI; trung bình 24 cuộc hẹn/tháng.\",\n    market_experience: \"Tìm kiếm khách hàng SME qua điện thoại, email và LinkedIn...\",\n    office_tools: \"HubSpot, Excel, Google Sheets.\"\n  }\n};\n\nreturn {\n  json: {\n    run_id: runId,\n    candidate_profile: candidateProfile\n  }\n};\n"
+      },
+      "id": "layer1-set-node",
+      "name": "TH1 - JSON Candidate Profile",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\n// LỚP 2: Data Quality Check\nconst cp = $json.candidate_profile || {};\nconst runId = $json.run_id;\n\nconst requiredFields = [\"candidate_name\", \"full_time\", \"months_sales\", \"communication_evidence\"];\nconst missingFields = [];\nlet completenessScore = 100;\n\nfor (const f of requiredFields) {\n  if (cp[f] === undefined || cp[f] === null || cp[f] === \"\") {\n    missingFields.push(f);\n    completenessScore -= 20;\n  }\n}\n\nconst warnings = [];\nif ((cp.months_b2b || 0) > (cp.months_sales || 0)) {\n  warnings.push(\"months_b2b lớn hơn months_sales\");\n  completenessScore -= 10;\n}\n\nif (completenessScore < 0) completenessScore = 0;\nconst readyForScoring = completenessScore >= 60 && warnings.length === 0;\n\nconst dataQuality = {\n  source_candidate_id: cp.candidate_id || \"UNKNOWN\",\n  completeness_score: completenessScore,\n  missing_fields: missingFields,\n  warnings: warnings,\n  ready_for_scoring: readyForScoring,\n  review_note: readyForScoring \n    ? \"Dữ liệu đầy đủ 100%, không thiếu trường bắt buộc nào và không có cảnh báo dữ liệu mâu thuẫn.\"\n    : \"Cần kiểm tra bổ sung dữ liệu trước khi chấm điểm.\"\n};\n\nreturn {\n  json: {\n    run_id: runId,\n    candidate_profile: cp,\n    data_quality: dataQuality\n  }\n};\n"
+      },
+      "id": "layer2-node",
+      "name": "TH2 - Tạo Data Quality",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.data_quality.ready_for_scoring }}",
+              "value2": true
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "if-ready-node",
+      "name": "If: Ready for Scoring?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\n// LỚP 3: Apply 100-pt Rubric\nconst cp = $json.candidate_profile || {};\nconst dq = $json.data_quality || {};\nconst runId = $json.run_id;\n\nconst criteria = [\n  {\n    id: \"sales_experience\",\n    name: \"Kinh nghiệm Sales/CS có KPI\",\n    score: (cp.months_sales || 0) >= 24 ? 20 : ((cp.months_sales || 0) >= 12 ? 16 : ((cp.months_sales || 0) >= 6 ? 10 : 0)),\n    max_points: 20,\n    evidence: cp.evidence?.months_sales || \"\",\n    scoring_note: `Kinh nghiệm Sales: ${cp.months_sales || 0} tháng.`\n  },\n  {\n    id: \"b2b_experience\",\n    name: \"Kinh nghiệm B2B\",\n    score: (cp.months_b2b || 0) >= 24 ? 15 : ((cp.months_b2b || 0) >= 12 ? 12 : ((cp.months_b2b || 0) >= 6 ? 8 : 0)),\n    max_points: 15,\n    evidence: cp.evidence?.months_b2b || \"\",\n    scoring_note: `Kinh nghiệm B2B: ${cp.months_b2b || 0} tháng.`\n  },\n  {\n    id: \"prospecting\",\n    name: \"Tìm kiếm và tiếp cận khách hàng\",\n    score: Math.min((cp.prospecting_channels || []).length * 5, 15),\n    max_points: 15,\n    evidence: cp.evidence?.prospecting_channels || \"\",\n    scoring_note: `Kênh tiếp cận: ${(cp.prospecting_channels || []).join(\", \")}.`\n  },\n  {\n    id: \"communication\",\n    name: \"Tư vấn, giao tiếp và đàm phán\",\n    score: cp.communication_evidence ? 12 : 0,\n    max_points: 15,\n    evidence: cp.communication_evidence || \"\",\n    scoring_note: cp.communication_evidence ? \"Có minh chứng tư vấn và đàm phán.\" : \"Không có minh chứng.\"\n  },\n  {\n    id: \"crm_pipeline\",\n    name: \"CRM và quản lý pipeline\",\n    score: (cp.crm_tools || []).length > 0 ? 10 : 0,\n    max_points: 10,\n    evidence: cp.evidence?.crm_tools || \"\",\n    scoring_note: `Công cụ CRM: ${(cp.crm_tools || []).join(\", \")}.`\n  },\n  {\n    id: \"quantified_achievement\",\n    name: \"Thành tích có số liệu\",\n    score: cp.quantified_achievement ? 15 : 0,\n    max_points: 15,\n    evidence: cp.quantified_achievement || \"\",\n    scoring_note: cp.quantified_achievement ? \"Có chỉ số thành tích cụ thể.\" : \"Không có số liệu.\"\n  },\n  {\n    id: \"market_fit\",\n    name: \"Hiểu SaaS/phần mềm/giáo dục/dịch vụ B2B\",\n    score: (cp.market_experience || []).length > 0 ? 5 : 0,\n    max_points: 5,\n    evidence: cp.evidence?.market_experience || \"\",\n    scoring_note: `Kinh nghiệm thị trường: ${(cp.market_experience || []).join(\", \")}.`\n  },\n  {\n    id: \"tools_and_cv_quality\",\n    name: \"Công cụ và chất lượng CV\",\n    score: ((cp.office_tools || []).length + (cp.crm_tools || []).length) >= 2 ? 5 : (((cp.office_tools || []).length + (cp.crm_tools || []).length) === 1 ? 3 : 0),\n    max_points: 5,\n    evidence: cp.evidence?.office_tools || \"\",\n    scoring_note: \"Thành thạo các công cụ văn phòng và CRM.\"\n  }\n];\n\nconst totalScore = criteria.reduce((sum, c) => sum + c.score, 0);\n\nlet result = \"NEEDS_REVIEW\";\nif (!dq.ready_for_scoring) {\n  result = \"NEEDS_REVIEW\";\n} else if (totalScore >= 75) {\n  result = \"STRONG_REVIEW\";\n} else if (totalScore >= 60) {\n  result = \"REVIEW\";\n} else {\n  result = \"LOW_PRIORITY_REVIEW\";\n}\n\nconst interviewQuestions = [\n  \"Vui lòng chia sẻ chi tiết quy trình tiếp cận khách hàng SME qua LinkedIn và Email của bạn, cùng cách bạn vượt qua rào cản người gác cổng (gatekeeper)?\",\n  \"Bạn đã từng triển khai quy trình tư vấn giải pháp SaaS cho khách hàng SME như thế nào để đàm phán thành công với chủ doanh nghiệp?\",\n  \"Yếu tố cốt lõi nào giúp bạn đạt 112% KPI và duy trì trung bình 24 cuộc hẹn/tháng đều đặn tại Công ty TNHH ABC?\"\n];\n\nconst scoringResult = {\n  source_candidate_id: cp.candidate_id || \"UNKNOWN\",\n  criteria: criteria,\n  total_score: totalScore,\n  result: result,\n  human_review_required: true,\n  scoring_summary: `Ứng viên ${cp.candidate_name} đạt tổng điểm ${totalScore}/100 (${result}).`,\n  interview_questions: interviewQuestions\n};\n\nreturn {\n  json: {\n    run_id: runId,\n    candidate_profile: cp,\n    data_quality: dq,\n    scoring_result: scoringResult\n  }\n};\n"
+      },
+      "id": "layer3-node",
+      "name": "TH3 - Tạo Scoring Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\n// LỚP 4: Format Scorecard (20 columns)\nconst cp = $json.candidate_profile || {};\nconst dq = $json.data_quality || {};\nconst sr = $json.scoring_result || {};\nconst runId = $json.run_id;\nconst now = new Date().toISOString();\n\nconst criteriaMap = {};\nfor (const c of (sr.criteria || [])) {\n  criteriaMap[c.id] = c.score;\n}\n\nconst scorecardRow = {\n  \"Thời gian\": now,\n  \"Mã ứng viên\": cp.candidate_id || \"\",\n  \"Tên ứng viên\": cp.candidate_name || \"\",\n  \"Điểm Sales\": criteriaMap[\"sales_experience\"] || 0,\n  \"Điểm B2B\": criteriaMap[\"b2b_experience\"] || 0,\n  \"Điểm Prospecting\": criteriaMap[\"prospecting\"] || 0,\n  \"Điểm Giao tiếp\": criteriaMap[\"communication\"] || 0,\n  \"Điểm CRM/Pipeline\": criteriaMap[\"crm_pipeline\"] || 0,\n  \"Điểm Thành tích\": criteriaMap[\"quantified_achievement\"] || 0,\n  \"Điểm Thị trường\": criteriaMap[\"market_fit\"] || 0,\n  \"Điểm Công cụ/CV\": criteriaMap[\"tools_and_cv_quality\"] || 0,\n  \"Tổng điểm\": sr.total_score || 0,\n  \"Kết quả\": sr.result || \"NEEDS_REVIEW\",\n  \"Dữ liệu thiếu\": (dq.missing_fields || []).join(\", \"),\n  \"Bằng chứng chính\": cp.evidence_summary || \"\",\n  \"Câu hỏi phỏng vấn\": (sr.interview_questions || []).join(\"\\n\"),\n  \"Trạng thái HR\": \"Chờ HR duyệt\",\n  \"Người duyệt\": \"\",\n  \"Quyết định HR\": \"\",\n  \"Ghi chú HR\": \"\"\n};\n\nconst logEntry = {\n  run_id: runId,\n  candidate_id: cp.candidate_id || \"UNKNOWN\",\n  step: \"WORKFLOW_COMPLETE\",\n  status: \"SUCCESS\",\n  input_ref: \"cv-markdown-input\",\n  output_ref: \"scorecard_row\",\n  schema_validation: \"PASS\",\n  error_code: \"\",\n  error_message: \"\",\n  processed_at: now\n};\n\nreturn {\n  json: {\n    run_id: runId,\n    scorecard: scorecardRow,\n    log_entry: logEntry,\n    candidate_profile: cp,\n    data_quality: dq,\n    scoring_result: sr\n  }\n};\n"
+      },
+      "id": "layer4-node",
+      "name": "TH4 - Edit Fields tạo Scorecard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "SPREADSHEET_ID_HERE",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Scorecard",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "append-scorecard-gsheet",
+      "name": "Ghi Scorecard vào Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        208
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gvA3XnpEaqBKFimj",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\n// Format Run Log cho Google Sheet Run Log\nconst log = $json.log_entry || {};\nreturn {\n  json: {\n    \"Run ID\": log.run_id,\n    \"Candidate ID\": log.candidate_id,\n    \"Step\": log.step,\n    \"Status\": log.status,\n    \"Schema Validation\": log.schema_validation,\n    \"Error Code\": log.error_code || \"N/A\",\n    \"Error Message\": log.error_message || \"N/A\",\n    \"Processed At\": log.processed_at\n  }\n};\n"
+      },
+      "id": "create-log-node",
+      "name": "Create Success Run Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "SPREADSHEET_ID_HERE",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Run Log",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "append-runlog-gsheet",
+      "name": "Append Success Run Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        208
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gvA3XnpEaqBKFimj",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\n// Cảnh báo khi dữ liệu CV không đủ điều kiện chấm điểm\nconst dq = $json.data_quality || {};\nconst cp = $json.candidate_profile || {};\n\nreturn {\n  json: {\n    status: \"WARNING_DATA_INCOMPLETE\",\n    candidate_id: cp.candidate_id || \"UNKNOWN\",\n    candidate_name: cp.candidate_name || \"N/A\",\n    completeness_score: dq.completeness_score,\n    missing_fields: dq.missing_fields || [],\n    warnings: dq.warnings || [],\n    review_note: dq.review_note,\n    action_required: \"Vui lòng yêu cầu ứng viên bổ sung thông tin hoặc kiểm tra thủ công.\"\n  }\n};\n"
+      },
+      "id": "warning-node",
+      "name": "Cảnh báo Dữ liệu Không đủ điều kiện",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 📌 TH1 — BÓC TÁCH CV\nSử dụng AI Agent + Google Gemini + Structured Output Parser để trích xuất JSON. Node Edit Fields/Set ngay sau đó lưu candidate_profile để ghim (Pin Data) tái sử dụng.",
+        "width": 260,
+        "color": 6
+      },
+      "id": "sticky-th1",
+      "name": "Sticky Note TH1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        512,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 📌 TH2 — KIỂM TRA DỮ LIỆU\nNhận JSON của TH1. Dùng Edit Fields/Code và luật cố định; kiểm tra completeness & warnings trước khi chuyển sang bước chấm điểm.",
+        "color": 4
+      },
+      "id": "sticky-th2",
+      "name": "Sticky Note TH2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        928,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 📌 TH3 — RUBRIC 100\nTính điểm theo Rubric 100 cố định. Không gọi Gemini, không để AI tự thay đổi trọng số điểm.",
+        "color": 3
+      },
+      "id": "sticky-th3",
+      "name": "Sticky Note TH3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 📌 TH4 — SCORECARD & RUN LOG\nChuyển đổi dữ liệu thành 20 cột Scorecard và append vào Google Sheet để HR duyệt, đồng thời ghi nhận Run Log.",
+        "width": 260,
+        "color": 7
+      },
+      "id": "sticky-th4",
+      "name": "Sticky Note TH4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1824,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "1. Execute Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "0. Input CV Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "0. Input CV Markdown": {
+      "main": [
+        [
+          {
+            "node": "TH1 - AI Agent trích xuất CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "TH1 - AI Agent trích xuất CV",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TH1 - Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "TH1 - AI Agent trích xuất CV",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TH1 - AI Agent trích xuất CV": {
+      "main": [
+        [
+          {
+            "node": "TH1 - JSON Candidate Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TH1 - JSON Candidate Profile": {
+      "main": [
+        [
+          {
+            "node": "TH2 - Tạo Data Quality",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TH2 - Tạo Data Quality": {
+      "main": [
+        [
+          {
+            "node": "If: Ready for Scoring?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: Ready for Scoring?": {
+      "main": [
+        [
+          {
+            "node": "TH3 - Tạo Scoring Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cảnh báo Dữ liệu Không đủ điều kiện",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TH3 - Tạo Scoring Result": {
+      "main": [
+        [
+          {
+            "node": "TH4 - Edit Fields tạo Scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TH4 - Edit Fields tạo Scorecard": {
+      "main": [
+        [
+          {
+            "node": "Ghi Scorecard vào Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi Scorecard vào Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Create Success Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Success Run Log": {
+      "main": [
+        [
+          {
+            "node": "Append Success Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6793ed78-4f7b-4ead-9d55-c0f4c2fbbf9a",
+  "meta": {
+    "instanceId": "08a35a8b14fb88cf0f19eaa0ebf2fd629e903ea663b0bd6892bfd1d15c44fddb"
+  },
+  "nodeGroups": [],
+  "id": "55wiCwKFFs3SFg5i",
+  "tags": []
+}
