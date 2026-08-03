@@ -1,0 +1,38 @@
+{
+  "candidate_id": "cand-nguyen-van-a",
+  "candidate_name": "Nguyễn Văn A",
+  "full_time": true,
+  "months_sales": 18,
+  "months_b2b": 18,
+  "prospecting_channels": [
+    "Điện thoại",
+    "Email",
+    "LinkedIn"
+  ],
+  "communication_evidence": "Tư vấn giải pháp SaaS và đàm phán với chủ doanh nghiệp.",
+  "crm_tools": [
+    "HubSpot"
+  ],
+  "quantified_achievement": "Đạt 112% KPI; trung bình 24 cuộc hẹn/tháng.",
+  "market_experience": [
+    "SME",
+    "SaaS"
+  ],
+  "office_tools": [
+    "Excel",
+    "Google Sheets"
+  ],
+  "evidence_summary": "- Ứng viên Nguyễn Văn A có 18 tháng kinh nghiệm Sales B2B (01/2025–06/2026) cho vị trí Sales Executive tại Công ty TNHH ABC.\n- Đã thực hiện tìm kiếm khách hàng SME qua điện thoại, email và LinkedIn; tư vấn giải pháp SaaS và đàm phán với chủ doanh nghiệp.\n- Quản lý pipeline trên HubSpot, sử dụng Excel, Google Sheets và đạt 112% KPI (trung bình 24 cuộc hẹn/tháng).",
+  "evidence": {
+    "candidate_name": "CV — Nguyễn Văn A",
+    "full_time": "Nhân viên Kinh doanh B2B Junior, có thể làm full-time.",
+    "months_sales": "Sales Executive — Công ty TNHH ABC (01/2025–06/2026)",
+    "months_b2b": "Sales Executive — Công ty TNHH ABC (01/2025–06/2026); Tìm kiếm khách hàng SME qua điện thoại, email và LinkedIn.",
+    "prospecting_channels": "Tìm kiếm khách hàng SME qua điện thoại, email và LinkedIn.",
+    "communication_evidence": "Tư vấn giải pháp SaaS và đàm phán với chủ doanh nghiệp.",
+    "crm_tools": "Quản lý pipeline trên HubSpot.",
+    "quantified_achievement": "Đạt 112% KPI; trung bình 24 cuộc hẹn/tháng.",
+    "market_experience": "Tìm kiếm khách hàng SME qua điện thoại, email và LinkedIn. Tư vấn giải pháp SaaS và đàm phán với chủ doanh nghiệp.",
+    "office_tools": "HubSpot, Excel, Google Sheets."
+  }
+}

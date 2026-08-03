@@ -1,0 +1,63 @@
+{
+  "name": "HR Screening Error Workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "node-error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format WORKFLOW_ERROR entry according to run-log-entry.schema.json\nconst execution = $json.execution || {};\nconst workflow = $json.workflow || {};\n\nconst logEntry = {\n  run_id: 'run-err-' + Date.now(),\n  candidate_id: 'UNKNOWN',\n  step: 'WORKFLOW_ERROR',\n  status: 'ERROR',\n  input_ref: workflow.name || 'HR Screening Workflow',\n  output_ref: 'Execution ID: ' + (execution.id || 'N/A'),\n  schema_validation: 'FAIL',\n  error_code: 'EXECUTION_FAILED',\n  error_message: (execution.error && execution.error.message) ? execution.error.message : 'Unknown execution failure',\n  processed_at: new Date().toISOString()\n};\n\nreturn [{ json: logEntry }];"
+      },
+      "id": "node-format-error-log",
+      "name": "Edit Fields - Format Error Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [320, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "1_YOUR_GOOGLE_SHEET_ID",
+        "range": "Run Log!A:J",
+        "options": {}
+      },
+      "id": "node-gsheet-error-log",
+      "name": "Google Sheets - Append Error Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [540, 300]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields - Format Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields - Format Error Log": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Append Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
